@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "537674735143",
+    "project_id": "invntoeyapp",
+    "storage_bucket": "invntoeyapp.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:537674735143:android:55b078cc4a1b3bc22fb802",
+        "android_client_info": {
+          "package_name": "com.example.attendance_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "537674735143-7404ektgun2hjq6kc3ai0djrj4trm3aa.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB_iokW5nQjR2ngEyRk51Kz8szpQCr7l8M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "537674735143-7404ektgun2hjq6kc3ai0djrj4trm3aa.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "537674735143-elbrs7gt5n8llpaepdlqi50h5lu9013b.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.inventoryApp"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
