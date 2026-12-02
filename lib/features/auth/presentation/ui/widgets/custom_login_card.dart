@@ -12,12 +12,13 @@ class CustomLoginCard extends StatelessWidget {
     required GlobalKey<FormState> formKey,
     required TextEditingController emailController,
     required this.onLoginPressed,
-    required this.onRegisterPressed,
+    required this.onRegisterPressed, required this.isLoading,
   }) : _passwordController = passwordController,
        _formKey = formKey,
        _emailController = emailController;
 
   final TextEditingController _passwordController;
+  final bool isLoading;
   final GlobalKey<FormState> _formKey;
   final TextEditingController _emailController;
   final VoidCallback onLoginPressed;
@@ -95,12 +96,14 @@ class CustomLoginCard extends StatelessWidget {
             SizedBox(height: 28.h),
             CustomAppButton(
               text: "تسجيل الدخول",
-              onPressed: onLoginPressed,
+            
+              onPressed:isLoading?null: onLoginPressed,
             ),
             SizedBox(height: 12.h),
             CustomAppButton(
+             
               text: "إنشاء حساب جديد",
-              onPressed: onRegisterPressed,
+              onPressed:isLoading?null: onRegisterPressed,
             ),
           ],
         ),

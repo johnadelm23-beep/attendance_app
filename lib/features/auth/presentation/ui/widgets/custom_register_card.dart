@@ -11,11 +11,14 @@ class CustomRegisterCard extends StatelessWidget {
     required this._phoneController,
     required this._emailController,
     required this._confirmPasswordController,
-    required this._formKey, this.onRegisterPressed,
+    required this._formKey,
+    this.onRegisterPressed,
+    required this.isLoading,
   });
   final TextEditingController _passwordController;
   final TextEditingController _nameController;
   final TextEditingController _phoneController;
+  final bool isLoading;
   final TextEditingController _emailController;
   final TextEditingController _confirmPasswordController;
   final void Function()? onRegisterPressed;
@@ -174,7 +177,7 @@ class CustomRegisterCard extends StatelessWidget {
             SizedBox(
               height: 56.h,
               child: ElevatedButton(
-                onPressed: onRegisterPressed,
+                onPressed: isLoading ? null : onRegisterPressed,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryColor,
                   foregroundColor: Colors.white,

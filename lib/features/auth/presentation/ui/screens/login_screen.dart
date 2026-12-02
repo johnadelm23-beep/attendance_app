@@ -5,6 +5,8 @@ import 'package:attendance_app/features/auth/presentation/cubit/cubit/auth_state
 import 'package:attendance_app/features/auth/presentation/ui/screens/register_screen.dart';
 import 'package:attendance_app/features/auth/presentation/ui/widgets/custom_build_header.dart';
 import 'package:attendance_app/features/auth/presentation/ui/widgets/custom_login_card.dart';
+import 'package:attendance_app/features/employee/presentation/cubit/cubit/attendance_cubit.dart';
+import 'package:attendance_app/features/employee/presentation/ui/screens/employee_home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -74,11 +76,25 @@ class _LoginScreenState extends State<LoginScreen> {
                                   SnackBar(content: Text(state.message)),
                                 );
                               } else if (state is AuthSuccess) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('تم تسجيل الدخول بنجاح'),
-                                  ),
-                                );
+                                if (state.user.role == "manager") {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('تم تسجيل الدخول بنجاح'),
+                                    ),
+                                  );
+                                } else {
+                                  Navigator.pushReplacement(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (c) => BlocProvider(
+                                        create: (context) => getIt<AttendanceCubit>(),
+                                        child: EmployeeHomeScreen(
+                                          user: state.user,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }
                               }
                             },
                             builder: (context, state) {
@@ -98,7 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   );
                                 },
-                                // isLoading: state is AuthLoading,
+                                isLoading: state is AuthLoading,
                               );
                             },
                           ),

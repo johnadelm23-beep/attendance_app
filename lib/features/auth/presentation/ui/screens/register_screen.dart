@@ -108,7 +108,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     _confirmPasswordController,
                                 formKey: _formKey,
                                 onRegisterPressed: _register,
-                                // isLoading: state is AuthLoading,
+                                isLoading: state is AuthLoading,
                               );
                             },
                           ),
