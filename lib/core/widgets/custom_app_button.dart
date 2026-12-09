@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class CustomAppButton extends StatelessWidget {
-  const CustomAppButton({super.key, required this.text, this.onPressed,});
+  const CustomAppButton({super.key, required this.text, this.onPressed});
   final String text;
   // final bool isLoading;
   final void Function()? onPressed;

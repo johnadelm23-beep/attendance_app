@@ -1,4 +1,3 @@
-
 import 'package:attendance_app/core/theme/app_colors.dart';
 import 'package:attendance_app/core/widgets/custom_app_button.dart';
 import 'package:attendance_app/core/widgets/custom_text_form_field.dart';
@@ -8,14 +7,13 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 class CustomLoginCard extends StatelessWidget {
   const CustomLoginCard({
     super.key,
-    required TextEditingController passwordController,
-    required GlobalKey<FormState> formKey,
-    required TextEditingController emailController,
+    required this._passwordController,
+    required this._formKey,
+    required this._emailController,
     required this.onLoginPressed,
-    required this.onRegisterPressed, required this.isLoading,
-  }) : _passwordController = passwordController,
-       _formKey = formKey,
-       _emailController = emailController;
+    required this.onRegisterPressed,
+    required this.isLoading,
+  });
 
   final TextEditingController _passwordController;
   final bool isLoading;
@@ -96,14 +94,13 @@ class CustomLoginCard extends StatelessWidget {
             SizedBox(height: 28.h),
             CustomAppButton(
               text: "تسجيل الدخول",
-            
-              onPressed:isLoading?null: onLoginPressed,
+
+              onPressed: isLoading ? null : onLoginPressed,
             ),
             SizedBox(height: 12.h),
             CustomAppButton(
-             
               text: "إنشاء حساب جديد",
-              onPressed:isLoading?null: onRegisterPressed,
+              onPressed: isLoading ? null : onRegisterPressed,
             ),
           ],
         ),

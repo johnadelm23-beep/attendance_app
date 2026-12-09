@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -23,8 +22,7 @@ class CustomTextFormField extends StatefulWidget {
   final TextInputAction? textInputAction;
 
   @override
-  State<CustomTextFormField> createState() =>
-      _CustomTextFormFieldState();
+  State<CustomTextFormField> createState() => _CustomTextFormFieldState();
 }
 
 class _CustomTextFormFieldState extends State<CustomTextFormField> {
@@ -52,10 +50,7 @@ class _CustomTextFormFieldState extends State<CustomTextFormField> {
         ),
         filled: true,
         fillColor: const Color(0xffE7ECF3),
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: 16.w,
-          vertical: 16.h,
-        ),
+        contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
         suffixIcon: widget.isPassword
             ? IconButton(
                 onPressed: () {
@@ -64,9 +59,7 @@ class _CustomTextFormFieldState extends State<CustomTextFormField> {
                   });
                 },
                 icon: Icon(
-                  _isObscured
-                      ? Icons.visibility_off
-                      : Icons.visibility,
+                  _isObscured ? Icons.visibility_off : Icons.visibility,
                   color: Colors.grey,
                 ),
               )
@@ -81,10 +74,7 @@ class _CustomTextFormFieldState extends State<CustomTextFormField> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8.r),
-          borderSide: BorderSide(
-            color: const Color(0xff2563EB),
-            width: 1.5.w,
-          ),
+          borderSide: BorderSide(color: const Color(0xff2563EB), width: 1.5.w),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8.r),

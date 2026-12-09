@@ -1,0 +1,94 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function userDocPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function isManager() {
+      return isAuthenticated()
+        && exists(userDocPath(request.auth.uid))
+        && get(userDocPath(request.auth.uid)).data.role == 'manager';
+    }
+
+    // Users collection: users/{uid}
+    match /users/{uid} {
+      // Users can read their own profile; managers can read any profile.
+      allow get: if isAuthenticated() && (request.auth.uid == uid || isManager());
+      // Only managers can list registered users/employees.
+      allow list: if isManager();
+
+      // Public registration may ONLY create an employee profile for the caller.
+      allow create: if isAuthenticated()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.role == 'employee';
+
+      // Users cannot escalate their own role or change uid.
+      allow update: if isManager()
+        || (isAuthenticated()
+          && request.auth.uid == uid
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.role == resource.data.role);
+
+      allow delete: if false;
+    }
+
+    // Work Locations collection: workLocations/{locationId}
+    match /workLocations/{locationId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isManager();
+    }
+
+    // Assignments collection: assignments/{assignmentId}
+    match /assignments/{assignmentId} {
+      // Employees can only query/read assignments where employeeId == auth.uid.
+      allow get, list: if isManager()
+        || (isAuthenticated() && resource.data.employeeId == request.auth.uid);
+
+      // Only managers can create, update, or delete assignments.
+      allow create, update, delete: if isManager();
+    }
+
+    // Attendance collection: attendance/{attendanceId}
+    match /attendance/{attendanceId} {
+      // Allow get for own non-existent daily doc ID (${uid}_${YYYYMMDD}) or own record.
+      allow get: if isManager()
+        || (isAuthenticated() && (
+          resource == null
+            ? attendanceId.matches('^' + request.auth.uid + '_[0-9]{8}$')
+            : resource.data.uid == request.auth.uid
+        ));
+
+      // Employees can only list their own attendance records (query must filter uid == auth.uid).
+      allow list: if isManager()
+        || (isAuthenticated() && resource.data.uid == request.auth.uid);
+
+      // Check-in creates the daily attendance record once with checkOut == null.
+      allow create: if isAuthenticated()
+        && attendanceId.matches('^' + request.auth.uid + '_[0-9]{8}$')
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.id == attendanceId
+        && request.resource.data.checkIn != null
+        && request.resource.data.checkOut == null;
+
+      // Check-out updates an existing checked-in record once without altering checkIn.
+      allow update: if isAuthenticated()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.id == resource.data.id
+        && resource.data.checkIn != null
+        && resource.data.checkOut == null
+        && request.resource.data.checkIn == resource.data.checkIn
+        && request.resource.data.checkOut != null;
+
+      allow delete: if false;
+    }
+  }
+}
+

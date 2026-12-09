@@ -1,4 +1,3 @@
-
 import 'package:attendance_app/core/theme/app_colors.dart';
 import 'package:attendance_app/features/employee/presentation/ui/widgets/attendance_time_row.dart';
 import 'package:attendance_app/features/employee/presentation/ui/widgets/attendance_status_badge.dart';
@@ -39,16 +38,20 @@ class EmployeeAttendanceCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'تسجيل الحضور والانصراف',
-                style: TextStyle(
-                  fontSize: 17.sp,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.text,
+              Expanded(
+                child: Text(
+                  'تسجيل الحضور والانصراف',
+                  style: TextStyle(
+                    fontSize: 17.sp,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.text,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
+              SizedBox(width: 8.w),
               AttendanceStatusBadge(
                 checkedIn: checkedIn,
                 checkedOut: checkedOut,
@@ -83,8 +86,9 @@ class EmployeeAttendanceCard extends StatelessWidget {
             width: double.infinity,
             height: 50.h,
             child: OutlinedButton(
-              onPressed:
-                  isLoading || !checkedIn || checkedOut ? null : onCheckOut,
+              onPressed: isLoading || !checkedIn || checkedOut
+                  ? null
+                  : onCheckOut,
               child: const Text('تسجيل الانصراف'),
             ),
           ),

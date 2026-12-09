@@ -1,4 +1,3 @@
-
 import 'package:attendance_app/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -26,20 +25,13 @@ class AttendanceTimeRow extends StatelessWidget {
             color: AppColors.primaryLight,
             borderRadius: BorderRadius.circular(12.r),
           ),
-          child: Icon(
-            icon,
-            color: AppColors.primary,
-            size: 21.sp,
-          ),
+          child: Icon(icon, color: AppColors.primary, size: 21.sp),
         ),
         SizedBox(width: 12.w),
         Expanded(
           child: Text(
             title,
-            style: TextStyle(
-              fontSize: 14.sp,
-              color: AppColors.textSecondary,
-            ),
+            style: TextStyle(fontSize: 14.sp, color: AppColors.textSecondary),
           ),
         ),
         Text(

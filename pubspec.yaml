@@ -42,6 +42,9 @@ dependencies:
   get_it: ^9.3.0
   cloud_firestore: ^7.2.0
   geolocator: ^14.1.2
+  url_launcher: ^6.3.3
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
 
 dev_dependencies:
   flutter_test:
@@ -94,4 +97,4 @@ flutter:
           weight: 700
   #
   # For details regarding fonts from package dependencies,
-  # see https://flutter.dev/to/font-from-package
+  # se

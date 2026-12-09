@@ -1,4 +1,3 @@
-
 import 'package:geolocator/geolocator.dart';
 
 class LocationService {
@@ -24,9 +23,22 @@ class LocationService {
     }
 
     return await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-      ),
+      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+    );
+  }
+
+  /// Calculates straight-line distance in meters between two coordinates.
+  double distanceBetweenMeters({
+    required double startLatitude,
+    required double startLongitude,
+    required double endLatitude,
+    required double endLongitude,
+  }) {
+    return Geolocator.distanceBetween(
+      startLatitude,
+      startLongitude,
+      endLatitude,
+      endLongitude,
     );
   }
 }

@@ -3,6 +3,10 @@ import 'package:attendance_app/features/auth/data/repo/auth_repo.dart';
 import 'package:attendance_app/features/auth/presentation/cubit/cubit/auth_cubit.dart';
 import 'package:attendance_app/features/employee/data/repo/attendance_repo.dart';
 import 'package:attendance_app/features/employee/presentation/cubit/cubit/attendance_cubit.dart';
+import 'package:attendance_app/features/manager/data/repo/manager_repo.dart';
+import 'package:attendance_app/features/manager/presentation/cubit/assignments_cubit.dart';
+import 'package:attendance_app/features/manager/presentation/cubit/manager_dashboard_cubit.dart';
+import 'package:attendance_app/features/manager/presentation/cubit/work_locations_cubit.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
@@ -17,6 +21,7 @@ void setupServiceLocator() {
   );
 
   getIt.registerLazySingleton<LocationService>(() => LocationService());
+
   getIt.registerLazySingleton<AuthRepo>(
     () => AuthRepo(
       fireStore: getIt<FirebaseFirestore>(),
@@ -29,11 +34,27 @@ void setupServiceLocator() {
   getIt.registerLazySingleton<AttendanceRepo>(
     () => AttendanceRepo(
       fireStore: getIt<FirebaseFirestore>(),
-      locationService: LocationService(),
+      locationService: getIt<LocationService>(),
     ),
   );
 
-  getIt.registerLazySingleton<AttendanceCubit>(
+  getIt.registerFactory<AttendanceCubit>(
     () => AttendanceCubit(getIt<AttendanceRepo>()),
-  ); 
+  );
+
+  getIt.registerLazySingleton<ManagerRepo>(
+    () => ManagerRepo(fireStore: getIt<FirebaseFirestore>()),
+  );
+
+  getIt.registerFactory<ManagerDashboardCubit>(
+    () => ManagerDashboardCubit(getIt<ManagerRepo>()),
+  );
+
+  getIt.registerFactory<WorkLocationsCubit>(
+    () => WorkLocationsCubit(getIt<ManagerRepo>()),
+  );
+
+  getIt.registerFactory<AssignmentsCubit>(
+    () => AssignmentsCubit(getIt<ManagerRepo>()),
+  );
 }

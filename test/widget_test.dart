@@ -1,30 +1,53 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:attendance_app/app.dart';
+import 'package:attendance_app/core/di/service_locator.dart';
+import 'package:attendance_app/features/auth/data/model/user_model.dart';
+import 'package:attendance_app/features/auth/data/repo/auth_repo.dart';
+import 'package:attendance_app/features/auth/presentation/cubit/cubit/auth_cubit.dart';
+import 'package:attendance_app/features/auth/presentation/ui/screens/login_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// import 'package:attendance_app/main.dart';
+class _SmokeFakeAuthRepo implements AuthRepo {
+  @override
+  Future<UserModel?> getCurrentUserProfile() async => null;
+
+  @override
+  Future<UserModel> login({required String email, required String password}) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> logout() async {}
+
+  @override
+  Future<UserModel> register({
+    required String name,
+    required String phone,
+    required String email,
+    required String password,
+  }) {
+    throw UnimplementedError();
+  }
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    // await tester.pumpWidget(const MyApp());
+  testWidgets('App renders LoginScreen inside ScreenUtilInit', (tester) async {
+    await getIt.reset();
+    getIt.registerFactory<AuthCubit>(() => AuthCubit(_SmokeFakeAuthRepo()));
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    await tester.pumpWidget(
+      App(
+        home: BlocProvider(
+          create: (_) => getIt<AuthCubit>(),
+          child: const LoginScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.byType(MaterialApp), findsOneWidget);
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.text('تسجيل الدخول'), findsAtLeastNWidgets(1));
   });
 }
