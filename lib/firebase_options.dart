@@ -64,7 +64,8 @@ class DefaultFirebaseOptions {
     messagingSenderId: '537674735143',
     projectId: 'invntoeyapp',
     storageBucket: 'invntoeyapp.firebasestorage.app',
-    iosClientId: '537674735143-8vqi3gfc2kl2mjn86q42c5p8p1278fta.apps.googleusercontent.com',
+    iosClientId:
+        '537674735143-8vqi3gfc2kl2mjn86q42c5p8p1278fta.apps.googleusercontent.com',
     iosBundleId: 'com.example.attendanceApp',
   );
 
@@ -74,7 +75,8 @@ class DefaultFirebaseOptions {
     messagingSenderId: '537674735143',
     projectId: 'invntoeyapp',
     storageBucket: 'invntoeyapp.firebasestorage.app',
-    iosClientId: '537674735143-8vqi3gfc2kl2mjn86q42c5p8p1278fta.apps.googleusercontent.com',
+    iosClientId:
+        '537674735143-8vqi3gfc2kl2mjn86q42c5p8p1278fta.apps.googleusercontent.com',
     iosBundleId: 'com.example.attendanceApp',
   );
 

@@ -1,18 +1,23 @@
-
 import 'package:attendance_app/features/auth/data/model/user_model.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
+class AuthProfileException implements Exception {
+  final String message;
+
+  const AuthProfileException(this.message);
+
+  @override
+  String toString() => message;
+}
 
 class AuthRepo {
   final FirebaseAuth _firebase;
   final FirebaseFirestore _fireStore;
 
-  AuthRepo({
-    required FirebaseFirestore fireStore,
-    required FirebaseAuth firebase,
-  }) : _fireStore = fireStore,
-       _firebase = firebase;
+  AuthRepo({required this._fireStore, required this._firebase});
 
+  /// Public registration ALWAYS creates an employee account.
   Future<UserModel> register({
     required String name,
     required String phone,
@@ -27,7 +32,7 @@ class AuthRepo {
     final firebaseUser = response.user;
 
     if (firebaseUser == null) {
-      throw Exception("فشل إنشاء الحساب");
+      throw Exception('فشل إنشاء الحساب');
     }
 
     final user = UserModel(
@@ -35,7 +40,7 @@ class AuthRepo {
       name: name.trim(),
       phone: phone.trim(),
       email: email.trim(),
-      role: "employee",
+      role: UserRole.employee,
       createdAt: DateTime.now(),
     );
 
@@ -67,17 +72,44 @@ class AuthRepo {
       throw Exception('فشل تسجيل الدخول');
     }
 
-    final document = await _fireStore
-        .collection('users')
-        .doc(firebaseUser.uid)
-        .get();
+    return _fetchValidatedProfile(firebaseUser.uid, signOutOnInvalid: true);
+  }
 
-    if (!document.exists || document.data() == null) {
-      await _firebase.signOut();
-      throw Exception('بيانات المستخدم غير موجودة');
+  Future<UserModel?> getCurrentUserProfile() async {
+    final firebaseUser = _firebase.currentUser;
+    if (firebaseUser == null) {
+      return null;
     }
 
-    return UserModel.fromJson(document.data()!);
+    return _fetchValidatedProfile(firebaseUser.uid, signOutOnInvalid: true);
+  }
+
+  Future<UserModel> _fetchValidatedProfile(
+    String uid, {
+    required bool signOutOnInvalid,
+  }) async {
+    final document = await _fireStore.collection('users').doc(uid).get();
+
+    if (!document.exists || document.data() == null) {
+      if (signOutOnInvalid) {
+        await _firebase.signOut();
+      }
+      throw const AuthProfileException(
+        'ملف المستخدم غير موجود في قاعدة البيانات. تواصل مع الإدارة.',
+      );
+    }
+
+    final user = UserModel.fromJson(document.data()!);
+    if (!UserRole.isValid(user.role)) {
+      if (signOutOnInvalid) {
+        await _firebase.signOut();
+      }
+      throw const AuthProfileException(
+        'صلاحية الحساب غير صالحة. تواصل مع الإدارة.',
+      );
+    }
+
+    return user;
   }
 
   Future<void> logout() async {

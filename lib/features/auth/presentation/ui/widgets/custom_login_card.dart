@@ -1,4 +1,3 @@
-
 import 'package:attendance_app/core/theme/app_colors.dart';
 import 'package:attendance_app/core/widgets/custom_app_button.dart';
 import 'package:attendance_app/core/widgets/custom_text_form_field.dart';
@@ -8,14 +7,13 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 class CustomLoginCard extends StatelessWidget {
   const CustomLoginCard({
     super.key,
-    required TextEditingController passwordController,
-    required GlobalKey<FormState> formKey,
-    required TextEditingController emailController,
+    required this._passwordController,
+    required this._formKey,
+    required this._emailController,
     required this.onLoginPressed,
-    required this.onRegisterPressed, required this.isLoading,
-  }) : _passwordController = passwordController,
-       _formKey = formKey,
-       _emailController = emailController;
+    required this.onRegisterPressed,
+    required this.isLoading,
+  });
 
   final TextEditingController _passwordController;
   final bool isLoading;
@@ -27,18 +25,11 @@ class CustomLoginCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(24.r),
+      padding: EdgeInsets.all(22.w),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22.r),
-        border: Border.all(color: const Color(0xffEAECF0)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xff101828).withValues(alpha: 0.04),
-            blurRadius: 24.r,
-            offset: Offset(0, 8.h),
-          ),
-        ],
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: AppColors.border),
       ),
       child: Form(
         key: _formKey,
@@ -46,64 +37,71 @@ class CustomLoginCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              "تسجيل الدخول",
+              'تسجيل الدخول',
               style: TextStyle(
-                fontSize: 22.sp,
-                fontFamily: "AppFont",
+                fontSize: 20.sp,
+                fontFamily: 'AppFont',
                 fontWeight: FontWeight.bold,
-                color: AppColors.textColor,
+                color: AppColors.text,
               ),
             ),
-            SizedBox(height: 8.h),
+            SizedBox(height: 6.h),
             Text(
-              "أدخل بيانات حسابك للمتابعة",
+              'أدخل بيانات حسابك للمتابعة',
               style: TextStyle(
                 fontSize: 13.sp,
-                fontFamily: "AppFont",
-                color: AppColors.secondaryTextColor,
+                fontFamily: 'AppFont',
+                color: AppColors.textSecondary,
               ),
             ),
-            SizedBox(height: 28.h),
-            _buildLabel("البريد الإلكتروني"),
-            SizedBox(height: 10.h),
+            SizedBox(height: 22.h),
+            _buildLabel('البريد الإلكتروني'),
+            SizedBox(height: 8.h),
             CustomTextFormField(
               controller: _emailController,
-              hintText: "example@email.com",
+              hintText: 'example@email.com',
+              prefixIcon: Icons.email_outlined,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
-                  return "من فضلك أدخل البريد الإلكتروني";
+                  return 'من فضلك أدخل البريد الإلكتروني';
+                }
+                if (!RegExp(
+                  r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                ).hasMatch(value.trim())) {
+                  return 'البريد الإلكتروني غير صحيح';
                 }
                 return null;
               },
             ),
-            SizedBox(height: 22.h),
-            _buildLabel("كلمة المرور"),
-            SizedBox(height: 10.h),
+            SizedBox(height: 16.h),
+            _buildLabel('كلمة المرور'),
+            SizedBox(height: 8.h),
             CustomTextFormField(
               controller: _passwordController,
-              hintText: "أدخل كلمة المرور",
+              hintText: 'أدخل كلمة المرور',
+              prefixIcon: Icons.lock_outline_rounded,
               isPassword: true,
               textInputAction: TextInputAction.done,
               validator: (value) {
                 if (value == null || value.isEmpty) {
-                  return "من فضلك أدخل كلمة المرور";
+                  return 'من فضلك أدخل كلمة المرور';
                 }
                 return null;
               },
             ),
-            SizedBox(height: 28.h),
+            SizedBox(height: 24.h),
             CustomAppButton(
-              text: "تسجيل الدخول",
-            
-              onPressed:isLoading?null: onLoginPressed,
+              text: 'تسجيل الدخول',
+              isLoading: isLoading,
+              onPressed: onLoginPressed,
             ),
             SizedBox(height: 12.h),
             CustomAppButton(
-             
-              text: "إنشاء حساب جديد",
-              onPressed:isLoading?null: onRegisterPressed,
+              text: 'إنشاء حساب موظف جديد',
+              isOutlined: true,
+              onPressed: isLoading ? null : onRegisterPressed,
             ),
           ],
         ),
@@ -116,10 +114,10 @@ Widget _buildLabel(String title) {
   return Text(
     title,
     style: TextStyle(
-      fontSize: 14.sp,
-      fontFamily: "AppFont",
-      fontWeight: FontWeight.bold,
-      color: AppColors.textColor,
+      fontSize: 13.sp,
+      fontFamily: 'AppFont',
+      fontWeight: FontWeight.w600,
+      color: AppColors.text,
     ),
   );
 }

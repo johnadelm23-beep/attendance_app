@@ -1,6 +1,13 @@
-
-
 import 'package:cloud_firestore/cloud_firestore.dart';
+
+class UserRole {
+  UserRole._();
+
+  static const String employee = 'employee';
+  static const String manager = 'manager';
+
+  static bool isValid(String? role) => role == employee || role == manager;
+}
 
 class UserModel {
   final String uid;
@@ -19,15 +26,17 @@ class UserModel {
     required this.createdAt,
   });
 
+  bool get isManager => role == UserRole.manager;
+  bool get isEmployee => role == UserRole.employee;
+
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
-      uid: json['uid'] ?? '',
-      name: json['name'] ?? '',
-      phone: json['phone'] ?? '',
-      email: json['email'] ?? '',
-      role: json['role'] ?? 'employee',
-      createdAt: (json['createdAt'] as Timestamp?)?.toDate() ??
-          DateTime.now(),
+      uid: (json['uid'] as String?) ?? '',
+      name: (json['name'] as String?) ?? '',
+      phone: (json['phone'] as String?) ?? '',
+      email: (json['email'] as String?) ?? '',
+      role: (json['role'] as String?) ?? '',
+      createdAt: (json['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
   }
 

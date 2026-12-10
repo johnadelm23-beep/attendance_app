@@ -1,12 +1,11 @@
 import 'package:attendance_app/core/di/service_locator.dart';
+import 'package:attendance_app/core/navigation/role_router.dart';
 import 'package:attendance_app/core/theme/app_colors.dart';
 import 'package:attendance_app/features/auth/presentation/cubit/cubit/auth_cubit.dart';
 import 'package:attendance_app/features/auth/presentation/cubit/cubit/auth_state.dart';
 import 'package:attendance_app/features/auth/presentation/ui/screens/register_screen.dart';
 import 'package:attendance_app/features/auth/presentation/ui/widgets/custom_build_header.dart';
 import 'package:attendance_app/features/auth/presentation/ui/widgets/custom_login_card.dart';
-import 'package:attendance_app/features/employee/presentation/cubit/cubit/attendance_cubit.dart';
-import 'package:attendance_app/features/employee/presentation/ui/screens/employee_home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -52,7 +51,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 20.h),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
-                    minHeight: constraints.maxHeight - 40.h,
+                    minHeight: (constraints.maxHeight - 40.h).clamp(
+                      0.0,
+                      double.infinity,
+                    ),
                   ),
                   child: Center(
                     child: ConstrainedBox(
@@ -61,11 +63,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          BuildHeader(
-                            textOne: "إدارة فريقك",
-                            textTwo: "بكل سهولة واحترافية",
+                          const BuildHeader(
+                            textOne: 'إدارة فريقك',
+                            textTwo: 'بكل سهولة واحترافية',
                             textThree:
-                                "سجّل الدخول إلى حسابك لمتابعة وإدارة فريق العمل",
+                                'سجّل الدخول إلى حسابك لمتابعة وإدارة فريق العمل',
                             icon: Icons.groups_rounded,
                           ),
                           SizedBox(height: 32.h),
@@ -76,25 +78,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                   SnackBar(content: Text(state.message)),
                                 );
                               } else if (state is AuthSuccess) {
-                                if (state.user.role == "manager") {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('تم تسجيل الدخول بنجاح'),
-                                    ),
-                                  );
-                                } else {
-                                  Navigator.pushReplacement(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (c) => BlocProvider(
-                                        create: (context) => getIt<AttendanceCubit>(),
-                                        child: EmployeeHomeScreen(
-                                          user: state.user,
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                }
+                                RoleRouter.navigateToRoleHome(
+                                  context,
+                                  state.user,
+                                );
                               }
                             },
                             builder: (context, state) {
@@ -107,9 +94,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (context) => BlocProvider(
-                                        create: (context) => getIt<AuthCubit>(),
-                                        child: RegisterScreen(),
+                                      builder: (_) => BlocProvider(
+                                        create: (_) => getIt<AuthCubit>(),
+                                        child: const RegisterScreen(),
                                       ),
                                     ),
                                   );
