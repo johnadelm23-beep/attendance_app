@@ -1,8 +1,6 @@
-import 'package:attendance_app/core/di/service_locator.dart';
-import 'package:attendance_app/core/service/location_service.dart';
 import 'package:attendance_app/core/theme/app_colors.dart';
 import 'package:attendance_app/core/utils/date_formatters.dart';
-import 'package:attendance_app/core/widgets/location_coordinate_preview.dart';
+import 'package:attendance_app/core/utils/map_launcher_helper.dart';
 import 'package:attendance_app/core/widgets/state_feedback_widgets.dart';
 import 'package:attendance_app/features/auth/data/model/user_model.dart';
 import 'package:attendance_app/features/manager/data/models/work_location_model.dart';
@@ -81,7 +79,7 @@ class WorkLocationsScreen extends StatelessWidget {
                       ),
                       SizedBox(height: 6.h),
                       Text(
-                        'أضف مواقع العمل بإحداثيات GPS أو من موقعك الحالي لتعيينها للموظفين.',
+                        'أضف اسم الموقع ورابط الخريطة ليتمكن الموظفون من فتحه مباشرة.',
                         style: TextStyle(
                           fontSize: 12.sp,
                           color: AppColors.textSecondary,
@@ -96,7 +94,7 @@ class WorkLocationsScreen extends StatelessWidget {
                           icon: Icons.add_location_alt_outlined,
                           title: 'لا توجد مواقع عمل مسجلة',
                           subtitle:
-                              'ابدأ بإضافة أول موقع عمل لتتمكن من تعيين الموظفين إليه.',
+                              'ابدأ بإضافة أول موقع عمل برابط الخريطة لتعيينه للموظفين.',
                           actionLabel: 'إضافة موقع عمل',
                           onAction: () => _openLocationForm(context),
                         )
@@ -144,28 +142,24 @@ class WorkLocationsScreen extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
       ),
-      builder: (sheetContext) => Directionality(
+      builder: (_) => Directionality(
         textDirection: TextDirection.rtl,
         child: _WorkLocationFormSheet(
           existing: existing,
-          onSubmit: (name, address, lat, lng, radius) async {
+          onSubmit: (name, url, description) async {
             if (existing == null) {
               return cubit.addLocation(
                 name: name,
-                address: address,
-                latitude: lat,
-                longitude: lng,
-                allowedRadiusMeters: radius,
+                locationUrl: url,
+                description: description,
                 managerUid: manager.uid,
               );
             } else {
               return cubit.updateLocation(
                 locationId: existing.id,
                 name: name,
-                address: address,
-                latitude: lat,
-                longitude: lng,
-                allowedRadiusMeters: radius,
+                locationUrl: url,
+                description: description,
               );
             }
           },
@@ -226,6 +220,10 @@ class _WorkLocationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasValidUrl = MapLauncherHelper.isValidLocationUrl(
+      location.locationUrl,
+    );
+
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
@@ -238,6 +236,20 @@ class _WorkLocationCard extends StatelessWidget {
         children: [
           Row(
             children: [
+              Container(
+                width: 40.w,
+                height: 40.w,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Icon(
+                  Icons.location_on_outlined,
+                  color: AppColors.primary,
+                  size: 22.sp,
+                ),
+              ),
+              SizedBox(width: 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -250,14 +262,16 @@ class _WorkLocationCard extends StatelessWidget {
                         color: AppColors.text,
                       ),
                     ),
-                    SizedBox(height: 4.h),
-                    Text(
-                      location.address,
-                      style: TextStyle(
-                        fontSize: 13.sp,
-                        color: AppColors.textSecondary,
+                    if (location.description.isNotEmpty) ...[
+                      SizedBox(height: 4.h),
+                      Text(
+                        location.description,
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -274,11 +288,62 @@ class _WorkLocationCard extends StatelessWidget {
             ],
           ),
           SizedBox(height: 12.h),
-          LocationCoordinatePreview(
-            latitude: location.latitude,
-            longitude: location.longitude,
-            locationName: location.name,
-            allowedRadiusMeters: location.allowedRadiusMeters,
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+            decoration: BoxDecoration(
+              color: AppColors.background,
+              borderRadius: BorderRadius.circular(12.r),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.link_rounded,
+                  size: 18.sp,
+                  color: hasValidUrl ? AppColors.primary : AppColors.textHint,
+                ),
+                SizedBox(width: 8.w),
+                Expanded(
+                  child: Text(
+                    hasValidUrl
+                        ? location.locationUrl
+                        : 'لم يتم إضافة رابط خريطة صالح',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textDirection: hasValidUrl
+                        ? TextDirection.ltr
+                        : TextDirection.rtl,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      color: hasValidUrl
+                          ? AppColors.text
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+                SizedBox(width: 8.w),
+                OutlinedButton.icon(
+                  onPressed: hasValidUrl
+                      ? () async {
+                          final opened =
+                              await MapLauncherHelper.openValidatedUrl(
+                                location.locationUrl,
+                              );
+                          if (!opened && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('تعذر فتح رابط موقع العمل'),
+                              ),
+                            );
+                          }
+                        }
+                      : null,
+                  icon: Icon(Icons.open_in_new_rounded, size: 16.sp),
+                  label: const Text('فتح'),
+                ),
+              ],
+            ),
           ),
           SizedBox(height: 8.h),
           Text(
@@ -295,13 +360,7 @@ class _WorkLocationFormSheet extends StatefulWidget {
   const _WorkLocationFormSheet({this.existing, required this.onSubmit});
 
   final WorkLocationModel? existing;
-  final Future<bool> Function(
-    String name,
-    String address,
-    double lat,
-    double lng,
-    double radius,
-  )
+  final Future<bool> Function(String name, String url, String description)
   onSubmit;
 
   @override
@@ -311,76 +370,35 @@ class _WorkLocationFormSheet extends StatefulWidget {
 class _WorkLocationFormSheetState extends State<_WorkLocationFormSheet> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
-  late final TextEditingController _addressController;
-  late final TextEditingController _latController;
-  late final TextEditingController _lngController;
-  late final TextEditingController _radiusController;
+  late final TextEditingController _urlController;
+  late final TextEditingController _descriptionController;
   bool _isSaving = false;
-  bool _isFetchingGps = false;
 
   @override
   void initState() {
     super.initState();
     final e = widget.existing;
     _nameController = TextEditingController(text: e?.name ?? '');
-    _addressController = TextEditingController(text: e?.address ?? '');
-    _latController = TextEditingController(
-      text: e == null ? '' : e.latitude.toStringAsFixed(6),
-    );
-    _lngController = TextEditingController(
-      text: e == null ? '' : e.longitude.toStringAsFixed(6),
-    );
-    _radiusController = TextEditingController(
-      text:
-          (e?.allowedRadiusMeters ??
-                  WorkLocationModel.defaultAllowedRadiusMeters)
-              .round()
-              .toString(),
-    );
+    _urlController = TextEditingController(text: e?.locationUrl ?? '');
+    _descriptionController = TextEditingController(text: e?.description ?? '');
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _addressController.dispose();
-    _latController.dispose();
-    _lngController.dispose();
-    _radiusController.dispose();
+    _urlController.dispose();
+    _descriptionController.dispose();
     super.dispose();
-  }
-
-  Future<void> _fillCurrentLocation() async {
-    setState(() => _isFetchingGps = true);
-    try {
-      final pos = await getIt<LocationService>().getCurrentLocation();
-      if (!mounted) return;
-      _latController.text = pos.latitude.toStringAsFixed(6);
-      _lngController.text = pos.longitude.toStringAsFixed(6);
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _isFetchingGps = false);
-      }
-    }
   }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    final lat = double.parse(_latController.text.trim());
-    final lng = double.parse(_lngController.text.trim());
-    final radius = double.parse(_radiusController.text.trim());
 
     setState(() => _isSaving = true);
     final success = await widget.onSubmit(
       _nameController.text.trim(),
-      _addressController.text.trim(),
-      lat,
-      lng,
-      radius,
+      _urlController.text.trim(),
+      _descriptionController.text.trim(),
     );
     if (!mounted) return;
     setState(() => _isSaving = false);
@@ -392,8 +410,9 @@ class _WorkLocationFormSheetState extends State<_WorkLocationFormSheet> {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
     return Padding(
-      padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h + bottomInset),
+      padding: EdgeInsets.fromLTRB(20.w, 18.h, 20.w, 20.h + bottomInset),
       child: SingleChildScrollView(
         child: Form(
           key: _formKey,
@@ -401,37 +420,34 @@ class _WorkLocationFormSheetState extends State<_WorkLocationFormSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                widget.existing == null
-                    ? 'إضافة موقع عمل جديد'
-                    : 'تعديل موقع العمل',
-                style: TextStyle(
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.text,
-                ),
-              ),
-              SizedBox(height: 8.h),
-              Container(
-                padding: EdgeInsets.all(10.w),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight.withValues(alpha: 0.6),
-                  borderRadius: BorderRadius.circular(10.r),
-                ),
-                child: Text(
-                  'ملاحظة: خريطة Google التفاعلية غير مفعلة لعدم وجود مفتاح API، لذا يمكنك إدخال الإحداثيات يدوياً أو التقاط موقعك الحالي عبر GPS.',
-                  style: TextStyle(
-                    fontSize: 11.sp,
-                    color: AppColors.primaryDark,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.existing == null
+                          ? 'إضافة موقع عمل جديد'
+                          : 'تعديل موقع العمل',
+                      style: TextStyle(
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.text,
+                      ),
+                    ),
                   ),
-                ),
+                  IconButton(
+                    onPressed: _isSaving ? null : () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded),
+                    tooltip: 'إغلاق',
+                  ),
+                ],
               ),
-              SizedBox(height: 14.h),
+              SizedBox(height: 12.h),
               TextFormField(
                 controller: _nameController,
+                textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
-                  labelText: 'اسم الموقع',
-                  hintText: 'مثال: الفرع الرئيسي - مدينة نصر',
+                  labelText: 'اسم موقع العمل',
+                  hintText: 'مثال: مشروع القاهرة',
                   border: OutlineInputBorder(),
                 ),
                 validator: (v) =>
@@ -439,92 +455,26 @@ class _WorkLocationFormSheetState extends State<_WorkLocationFormSheet> {
               ),
               SizedBox(height: 12.h),
               TextFormField(
-                controller: _addressController,
+                controller: _urlController,
+                keyboardType: TextInputType.url,
+                textInputAction: TextInputAction.next,
+                textDirection: TextDirection.ltr,
                 decoration: const InputDecoration(
-                  labelText: 'العنوان التفصيلي',
-                  hintText: 'الشارع، المنطقة، المدينة',
+                  labelText: 'رابط موقع العمل (URL)',
+                  hintText: 'https://maps.app.goo.gl/example',
                   border: OutlineInputBorder(),
                 ),
-                validator: (v) =>
-                    v == null || v.trim().isEmpty ? 'أدخل العنوان' : null,
-              ),
-              SizedBox(height: 12.h),
-              OutlinedButton.icon(
-                onPressed: _isFetchingGps ? null : _fillCurrentLocation,
-                icon: _isFetchingGps
-                    ? SizedBox(
-                        width: 16.w,
-                        height: 16.w,
-                        child: const CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.my_location_rounded),
-                label: const Text('استخدام موقعي الحالي (GPS)'),
-              ),
-              SizedBox(height: 12.h),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _latController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                        signed: true,
-                      ),
-                      textDirection: TextDirection.ltr,
-                      decoration: const InputDecoration(
-                        labelText: 'خط العرض (Latitude)',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (v) {
-                        final parsed = double.tryParse(v?.trim() ?? '');
-                        if (parsed == null || parsed < -90 || parsed > 90) {
-                          return 'قيمة غير صالحة';
-                        }
-                        return null;
-                      },
-                    ),
-                  ),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _lngController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                        signed: true,
-                      ),
-                      textDirection: TextDirection.ltr,
-                      decoration: const InputDecoration(
-                        labelText: 'خط الطول (Longitude)',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (v) {
-                        final parsed = double.tryParse(v?.trim() ?? '');
-                        if (parsed == null || parsed < -180 || parsed > 180) {
-                          return 'قيمة غير صالحة';
-                        }
-                        return null;
-                      },
-                    ),
-                  ),
-                ],
+                validator: MapLauncherHelper.validateLocationUrl,
               ),
               SizedBox(height: 12.h),
               TextFormField(
-                controller: _radiusController,
-                keyboardType: TextInputType.number,
-                textDirection: TextDirection.ltr,
+                controller: _descriptionController,
+                maxLines: 2,
                 decoration: const InputDecoration(
-                  labelText: 'نطاق المقارنة المسموح (بالمتر)',
-                  helperText: 'يُستخدم لحساب المسافة مقارنةً بموقع التعيين',
+                  labelText: 'وصف الموقع (اختياري)',
+                  hintText: 'ملاحظات أو تفاصيل إضافية للوصول للموقع',
                   border: OutlineInputBorder(),
                 ),
-                validator: (v) {
-                  final parsed = double.tryParse(v?.trim() ?? '');
-                  if (parsed == null || parsed < 10 || parsed > 50000) {
-                    return 'أدخل قيمة بين 10 و 50000 متر';
-                  }
-                  return null;
-                },
               ),
               SizedBox(height: 18.h),
               SizedBox(

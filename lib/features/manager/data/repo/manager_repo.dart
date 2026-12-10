@@ -1,4 +1,5 @@
 import 'package:attendance_app/core/utils/date_formatters.dart';
+import 'package:attendance_app/core/utils/map_launcher_helper.dart';
 import 'package:attendance_app/features/auth/data/model/user_model.dart';
 import 'package:attendance_app/features/employee/data/models/attendance_model.dart';
 import 'package:attendance_app/features/manager/data/models/assignment_model.dart';
@@ -104,21 +105,26 @@ class ManagerRepo {
 
   Future<void> addWorkLocation({
     required String name,
-    required String address,
-    required double latitude,
-    required double longitude,
-    required double allowedRadiusMeters,
+    required String locationUrl,
+    String description = '',
     required String managerUid,
   }) async {
+    if (name.trim().isEmpty) {
+      throw const ManagerOperationException('من فضلك أدخل اسم موقع العمل');
+    }
+    if (!MapLauncherHelper.isValidLocationUrl(locationUrl)) {
+      throw const ManagerOperationException(
+        'أدخل رابط خريطة صحيح يبدأ بـ http:// أو https://',
+      );
+    }
+
     final docRef = _fireStore.collection('workLocations').doc();
 
     await docRef.set({
       'id': docRef.id,
       'name': name.trim(),
-      'address': address.trim(),
-      'latitude': latitude,
-      'longitude': longitude,
-      'allowedRadiusMeters': allowedRadiusMeters,
+      'locationUrl': locationUrl.trim(),
+      'description': description.trim(),
       'createdBy': managerUid,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
@@ -128,11 +134,18 @@ class ManagerRepo {
   Future<void> updateWorkLocation({
     required String locationId,
     required String name,
-    required String address,
-    required double latitude,
-    required double longitude,
-    required double allowedRadiusMeters,
+    required String locationUrl,
+    String description = '',
   }) async {
+    if (name.trim().isEmpty) {
+      throw const ManagerOperationException('من فضلك أدخل اسم موقع العمل');
+    }
+    if (!MapLauncherHelper.isValidLocationUrl(locationUrl)) {
+      throw const ManagerOperationException(
+        'أدخل رابط خريطة صحيح يبدأ بـ http:// أو https://',
+      );
+    }
+
     final locationRef = _fireStore.collection('workLocations').doc(locationId);
     final activeAssignmentsSnap = await _fireStore
         .collection('assignments')
@@ -143,20 +156,16 @@ class ManagerRepo {
     final batch = _fireStore.batch();
     batch.update(locationRef, {
       'name': name.trim(),
-      'address': address.trim(),
-      'latitude': latitude,
-      'longitude': longitude,
-      'allowedRadiusMeters': allowedRadiusMeters,
+      'locationUrl': locationUrl.trim(),
+      'description': description.trim(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
 
     for (final doc in activeAssignmentsSnap.docs) {
       batch.update(doc.reference, {
         'locationName': name.trim(),
-        'locationAddress': address.trim(),
-        'locationLatitude': latitude,
-        'locationLongitude': longitude,
-        'allowedRadiusMeters': allowedRadiusMeters,
+        'locationUrl': locationUrl.trim(),
+        'locationDescription': description.trim(),
       });
     }
 
@@ -229,7 +238,7 @@ class ManagerRepo {
 
   /// Creates a new assignment or updates an existing assignment while ensuring
   /// at most one active assignment exists for any overlapping date.
-  /// Historical records are preserved (marked `isActive = false`, never deleted).
+  /// Historical records and past attendance records are never overwritten.
   Future<void> saveAssignment({
     String? editingAssignmentId,
     required UserModel employee,
@@ -281,10 +290,8 @@ class ManagerRepo {
       'employeeName': employee.name,
       'locationId': location.id,
       'locationName': location.name,
-      'locationAddress': location.address,
-      'locationLatitude': location.latitude,
-      'locationLongitude': location.longitude,
-      'allowedRadiusMeters': location.allowedRadiusMeters,
+      'locationUrl': location.locationUrl,
+      'locationDescription': location.description,
       'assignedBy': managerUid,
       'startDate': Timestamp.fromDate(normalizedStart),
       'endDate': normalizedEnd == null

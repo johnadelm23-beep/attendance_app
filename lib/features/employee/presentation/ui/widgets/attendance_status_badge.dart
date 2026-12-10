@@ -23,13 +23,19 @@ class AttendanceStatusBadge extends StatelessWidget {
     final Color color = !checkedIn
         ? AppColors.textSecondary
         : checkedOut
-        ? Colors.blue
-        : Colors.green;
+        ? AppColors.accent
+        : AppColors.success;
+
+    final Color bgColor = !checkedIn
+        ? AppColors.background
+        : checkedOut
+        ? AppColors.accentLight
+        : AppColors.successBg;
 
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: bgColor,
         borderRadius: BorderRadius.circular(20.r),
       ),
       child: Text(

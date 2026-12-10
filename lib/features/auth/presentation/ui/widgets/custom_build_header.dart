@@ -10,6 +10,7 @@ class BuildHeader extends StatelessWidget {
     this.textThree,
     this.icon,
   });
+
   final String textOne;
   final String textTwo;
   final String? textThree;
@@ -20,53 +21,58 @@ class BuildHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Container(
-        //   width: 58.w,
-        //   height: 58.h,
-        //   decoration: BoxDecoration(
-        //     color: AppColors.primaryColor,
-        //     borderRadius: BorderRadius.circular(18.r),
-        //   ),
-        //   child: Icon(icon, color: Colors.white, size: 30.sp),
-        // ),
-        // SizedBox(height: 24.h),
+        Container(
+          width: 52.w,
+          height: 52.w,
+          decoration: BoxDecoration(
+            color: AppColors.primary,
+            borderRadius: BorderRadius.circular(14.r),
+          ),
+          padding: EdgeInsets.all(8.w),
+          child: Image.asset(
+            'assets/branding/splash_logo.png',
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => Icon(
+              icon ?? Icons.verified_user_outlined,
+              color: Colors.white,
+              size: 26.sp,
+            ),
+          ),
+        ),
+        SizedBox(height: 18.h),
         Text(
           textOne,
           style: TextStyle(
-            fontSize: 32.sp,
-            fontFamily: "AppFont",
+            fontSize: 28.sp,
+            fontFamily: 'AppFont',
             fontWeight: FontWeight.bold,
-            color: AppColors.textColor,
-            height: 1.4,
+            color: AppColors.text,
+            height: 1.3,
           ),
         ),
         Text(
           textTwo,
           style: TextStyle(
-            fontSize: 25.sp,
-            fontFamily: "AppFont",
+            fontSize: 22.sp,
+            fontFamily: 'AppFont',
             fontWeight: FontWeight.bold,
-            color: AppColors.primaryColor,
-            height: 1.4,
+            color: AppColors.accent,
+            height: 1.35,
           ),
         ),
-        SizedBox(height: 10.h),
-        Text(
-          textThree ?? "",
-          style: TextStyle(
-            fontSize: 14.sp,
-            fontFamily: "AppFont",
-            color: AppColors.secondaryTextColor,
-            height: 1.8,
+        if (textThree != null && textThree!.isNotEmpty) ...[
+          SizedBox(height: 8.h),
+          Text(
+            textThree!,
+            style: TextStyle(
+              fontSize: 13.sp,
+              fontFamily: 'AppFont',
+              color: AppColors.textSecondary,
+              height: 1.6,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
 }
-//
-//           ,
-
-//          ,
-
-//           ,

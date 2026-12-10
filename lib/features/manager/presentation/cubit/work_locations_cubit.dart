@@ -20,10 +20,8 @@ class WorkLocationsCubit extends Cubit<WorkLocationsState> {
 
   Future<bool> addLocation({
     required String name,
-    required String address,
-    required double latitude,
-    required double longitude,
-    required double allowedRadiusMeters,
+    required String locationUrl,
+    String description = '',
     required String managerUid,
   }) async {
     final current = state;
@@ -36,10 +34,8 @@ class WorkLocationsCubit extends Cubit<WorkLocationsState> {
     try {
       await _managerRepo.addWorkLocation(
         name: name,
-        address: address,
-        latitude: latitude,
-        longitude: longitude,
-        allowedRadiusMeters: allowedRadiusMeters,
+        locationUrl: locationUrl,
+        description: description,
         managerUid: managerUid,
       );
       final updated = await _managerRepo.fetchWorkLocations();
@@ -50,6 +46,15 @@ class WorkLocationsCubit extends Cubit<WorkLocationsState> {
         ),
       );
       return true;
+    } on ManagerOperationException catch (e) {
+      emit(
+        WorkLocationsLoaded(
+          locations: currentList,
+          feedbackMessage: e.message,
+          isErrorFeedback: true,
+        ),
+      );
+      return false;
     } catch (_) {
       emit(
         WorkLocationsLoaded(
@@ -65,10 +70,8 @@ class WorkLocationsCubit extends Cubit<WorkLocationsState> {
   Future<bool> updateLocation({
     required String locationId,
     required String name,
-    required String address,
-    required double latitude,
-    required double longitude,
-    required double allowedRadiusMeters,
+    required String locationUrl,
+    String description = '',
   }) async {
     final current = state;
     final currentList = current is WorkLocationsLoaded
@@ -81,10 +84,8 @@ class WorkLocationsCubit extends Cubit<WorkLocationsState> {
       await _managerRepo.updateWorkLocation(
         locationId: locationId,
         name: name,
-        address: address,
-        latitude: latitude,
-        longitude: longitude,
-        allowedRadiusMeters: allowedRadiusMeters,
+        locationUrl: locationUrl,
+        description: description,
       );
       final updated = await _managerRepo.fetchWorkLocations();
       emit(
@@ -94,6 +95,15 @@ class WorkLocationsCubit extends Cubit<WorkLocationsState> {
         ),
       );
       return true;
+    } on ManagerOperationException catch (e) {
+      emit(
+        WorkLocationsLoaded(
+          locations: currentList,
+          feedbackMessage: e.message,
+          isErrorFeedback: true,
+        ),
+      );
+      return false;
     } catch (_) {
       emit(
         WorkLocationsLoaded(

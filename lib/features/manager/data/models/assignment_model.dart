@@ -1,5 +1,4 @@
 import 'package:attendance_app/core/utils/date_formatters.dart';
-import 'package:attendance_app/features/manager/data/models/work_location_model.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 enum AssignmentScheduleType { daily, fixed, dateRange }
@@ -12,10 +11,8 @@ class AssignmentModel {
   final String employeeName;
   final String locationId;
   final String locationName;
-  final String locationAddress;
-  final double? locationLatitude;
-  final double? locationLongitude;
-  final double allowedRadiusMeters;
+  final String locationUrl;
+  final String locationDescription;
   final String assignedBy;
   final DateTime startDate;
   final DateTime? endDate;
@@ -28,10 +25,8 @@ class AssignmentModel {
     required this.employeeName,
     required this.locationId,
     required this.locationName,
-    this.locationAddress = '',
-    this.locationLatitude,
-    this.locationLongitude,
-    this.allowedRadiusMeters = WorkLocationModel.defaultAllowedRadiusMeters,
+    this.locationUrl = '',
+    this.locationDescription = '',
     required this.assignedBy,
     required this.startDate,
     this.endDate,
@@ -131,20 +126,18 @@ class AssignmentModel {
   }
 
   factory AssignmentModel.fromJson(Map<String, dynamic> json, {String? docId}) {
+    final rawId = json['id'] as String?;
     return AssignmentModel(
-      id: (json['id'] as String?)?.isNotEmpty == true
-          ? json['id'] as String
-          : (docId ?? ''),
+      id: (rawId != null && rawId.isNotEmpty) ? rawId : (docId ?? ''),
       employeeId: (json['employeeId'] as String?) ?? '',
       employeeName: (json['employeeName'] as String?) ?? '',
       locationId: (json['locationId'] as String?) ?? '',
       locationName: (json['locationName'] as String?) ?? '',
-      locationAddress: (json['locationAddress'] as String?) ?? '',
-      locationLatitude: (json['locationLatitude'] as num?)?.toDouble(),
-      locationLongitude: (json['locationLongitude'] as num?)?.toDouble(),
-      allowedRadiusMeters:
-          (json['allowedRadiusMeters'] as num?)?.toDouble() ??
-          WorkLocationModel.defaultAllowedRadiusMeters,
+      locationUrl: (json['locationUrl'] as String?) ?? '',
+      locationDescription:
+          (json['locationDescription'] as String?) ??
+          (json['locationAddress'] as String?) ??
+          '',
       assignedBy: (json['assignedBy'] as String?) ?? '',
       startDate: (json['startDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
       endDate: (json['endDate'] as Timestamp?)?.toDate(),
@@ -160,10 +153,8 @@ class AssignmentModel {
       'employeeName': employeeName,
       'locationId': locationId,
       'locationName': locationName,
-      'locationAddress': locationAddress,
-      'locationLatitude': locationLatitude,
-      'locationLongitude': locationLongitude,
-      'allowedRadiusMeters': allowedRadiusMeters,
+      'locationUrl': locationUrl,
+      'locationDescription': locationDescription,
       'assignedBy': assignedBy,
       'startDate': Timestamp.fromDate(AppDateFormatters.startOfDay(startDate)),
       'endDate': endDate == null

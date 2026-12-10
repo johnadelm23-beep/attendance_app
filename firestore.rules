@@ -42,7 +42,12 @@ service cloud.firestore {
     // Work Locations collection: workLocations/{locationId}
     match /workLocations/{locationId} {
       allow read: if isAuthenticated();
-      allow create, update, delete: if isManager();
+      allow create, update: if isManager()
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.locationUrl is string
+        && request.resource.data.locationUrl.matches('^https?://.+');
+      allow delete: if isManager();
     }
 
     // Assignments collection: assignments/{assignmentId}
@@ -85,7 +90,9 @@ service cloud.firestore {
         && resource.data.checkIn != null
         && resource.data.checkOut == null
         && request.resource.data.checkIn == resource.data.checkIn
-        && request.resource.data.checkOut != null;
+        && request.resource.data.checkOut != null
+        && (!('assignedLocationId' in resource.data)
+          || request.resource.data.assignedLocationId == resource.data.assignedLocationId);
 
       allow delete: if false;
     }

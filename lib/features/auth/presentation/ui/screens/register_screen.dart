@@ -109,7 +109,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               );
                             },
                           ),
-                          SizedBox(height: 20.h),
+                          SizedBox(height: 16.h),
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('لديك حساب بالفعل؟ تسجيل الدخول'),
+                          ),
+                          SizedBox(height: 8.h),
                           Text(
                             'نظام إدارة الحضور والانصراف',
                             textAlign: TextAlign.center,

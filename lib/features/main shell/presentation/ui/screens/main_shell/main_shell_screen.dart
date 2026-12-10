@@ -29,32 +29,37 @@ class _MainShellScreenState extends State<MainShellScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         body: IndexedStack(index: selectedIndex, children: screens),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: selectedIndex,
-          backgroundColor: AppColors.surface,
-          indicatorColor: AppColors.primaryLight,
-          elevation: 0,
-          onDestinationSelected: (v) {
-            setState(() {
-              selectedIndex = v;
-            });
-          },
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: 'الرئيسية',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.history_rounded),
-              label: 'سجلّي',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.person_outline_rounded),
-              selectedIcon: Icon(Icons.person_rounded),
-              label: 'حسابي',
-            ),
-          ],
+        bottomNavigationBar: Container(
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: AppColors.border)),
+          ),
+          child: NavigationBar(
+            selectedIndex: selectedIndex,
+            backgroundColor: AppColors.surface,
+            indicatorColor: AppColors.primaryLight,
+            elevation: 0,
+            onDestinationSelected: (v) {
+              setState(() {
+                selectedIndex = v;
+              });
+            },
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home_rounded),
+                label: 'الرئيسية',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.history_rounded),
+                label: 'سجلّي',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.person_outline_rounded),
+                selectedIcon: Icon(Icons.person_rounded),
+                label: 'حسابي',
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -48,24 +48,6 @@ class AttendanceRepo {
       date: now,
     );
 
-    final GeoPoint? assignedCoords =
-        (assignment?.locationLatitude != null &&
-            assignment?.locationLongitude != null)
-        ? GeoPoint(assignment!.locationLatitude!, assignment.locationLongitude!)
-        : null;
-
-    double? distanceMeters;
-    bool? isWithinRadius;
-    if (assignedCoords != null && assignment != null) {
-      distanceMeters = _locationService.distanceBetweenMeters(
-        startLatitude: position.latitude,
-        startLongitude: position.longitude,
-        endLatitude: assignedCoords.latitude,
-        endLongitude: assignedCoords.longitude,
-      );
-      isWithinRadius = distanceMeters <= assignment.allowedRadiusMeters;
-    }
-
     final attendanceRef = _fireStore.collection('attendance').doc(attendanceId);
 
     await _fireStore.runTransaction((transaction) async {
@@ -92,12 +74,9 @@ class AttendanceRepo {
           'assignmentId': assignment.id,
           'assignedLocationId': assignment.locationId,
           'assignedLocationName': assignment.locationName,
-          'assignedLocationAddress': assignment.locationAddress,
-          'allowedRadiusMeters': assignment.allowedRadiusMeters,
+          'assignedLocationDescription': assignment.locationDescription,
+          'assignedLocationUrl': assignment.locationUrl,
         },
-        'assignedLocationCoordinates': ?assignedCoords,
-        'checkInDistanceMeters': ?distanceMeters,
-        'isWithinCheckInRadius': ?isWithinRadius,
       }, SetOptions(merge: true));
     });
   }
@@ -131,53 +110,19 @@ class AttendanceRepo {
         throw Exception('تم تسجيل الانصراف بالفعل');
       }
 
-      final existingAssignedCoords =
-          data['assignedLocationCoordinates'] as GeoPoint?;
-      final GeoPoint? targetCoords =
-          existingAssignedCoords ??
-          ((assignment?.locationLatitude != null &&
-                  assignment?.locationLongitude != null)
-              ? GeoPoint(
-                  assignment!.locationLatitude!,
-                  assignment.locationLongitude!,
-                )
-              : null);
-
-      final double? allowedRadius =
-          (data['allowedRadiusMeters'] as num?)?.toDouble() ??
-          assignment?.allowedRadiusMeters;
-
-      double? checkOutDistanceMeters;
-      bool? isWithinCheckOutRadius;
-      if (targetCoords != null) {
-        checkOutDistanceMeters = _locationService.distanceBetweenMeters(
-          startLatitude: position.latitude,
-          startLongitude: position.longitude,
-          endLatitude: targetCoords.latitude,
-          endLongitude: targetCoords.longitude,
-        );
-        if (allowedRadius != null) {
-          isWithinCheckOutRadius = checkOutDistanceMeters <= allowedRadius;
-        }
-      }
-
       final updateData = <String, dynamic>{
         'checkOut': FieldValue.serverTimestamp(),
         'checkOutLocation': GeoPoint(position.latitude, position.longitude),
-        'checkOutDistanceMeters': ?checkOutDistanceMeters,
-        'isWithinCheckOutRadius': ?isWithinCheckOutRadius,
       };
 
-      // Backfill assignment snapshot if attendance was created before assignment.
+      // Preserve existing assigned location info; backfill only if missing.
       if (data['assignedLocationId'] == null && assignment != null) {
         updateData['assignmentId'] = assignment.id;
         updateData['assignedLocationId'] = assignment.locationId;
         updateData['assignedLocationName'] = assignment.locationName;
-        updateData['assignedLocationAddress'] = assignment.locationAddress;
-        updateData['allowedRadiusMeters'] = assignment.allowedRadiusMeters;
-        if (targetCoords != null) {
-          updateData['assignedLocationCoordinates'] = targetCoords;
-        }
+        updateData['assignedLocationDescription'] =
+            assignment.locationDescription;
+        updateData['assignedLocationUrl'] = assignment.locationUrl;
       }
 
       transaction.update(attendanceRef, updateData);

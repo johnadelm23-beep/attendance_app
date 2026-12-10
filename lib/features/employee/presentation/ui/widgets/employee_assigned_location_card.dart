@@ -1,6 +1,6 @@
 import 'package:attendance_app/core/theme/app_colors.dart';
 import 'package:attendance_app/core/utils/date_formatters.dart';
-import 'package:attendance_app/core/widgets/location_coordinate_preview.dart';
+import 'package:attendance_app/core/utils/map_launcher_helper.dart';
 import 'package:attendance_app/features/manager/data/models/assignment_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -24,7 +24,7 @@ class EmployeeAssignedLocationCard extends StatelessWidget {
       ),
       child: current == null
           ? _buildNoAssignment()
-          : _buildAssignedDetails(current),
+          : _buildAssignedDetails(context, current),
     );
   }
 
@@ -71,7 +71,7 @@ class EmployeeAssignedLocationCard extends StatelessWidget {
         ),
         SizedBox(height: 4.h),
         Text(
-          'لا يمكنك تعديل موقع العمل من حسابك. تواصل مع المدير لتعيين موقعك.',
+          'لا يمكنك تعديل موقع العمل من حسابك. تواصل مع المدير عند الحاجة.',
           style: TextStyle(
             fontSize: 12.sp,
             color: AppColors.textSecondary,
@@ -82,10 +82,11 @@ class EmployeeAssignedLocationCard extends StatelessWidget {
     );
   }
 
-  Widget _buildAssignedDetails(AssignmentModel current) {
+  Widget _buildAssignedDetails(BuildContext context, AssignmentModel current) {
     final now = DateTime.now();
-    final hasCoords =
-        current.locationLatitude != null && current.locationLongitude != null;
+    final hasValidUrl = MapLauncherHelper.isValidLocationUrl(
+      current.locationUrl,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -128,28 +129,15 @@ class EmployeeAssignedLocationCard extends StatelessWidget {
             color: AppColors.primary,
           ),
         ),
-        if (current.locationAddress.isNotEmpty) ...[
+        if (current.locationDescription.isNotEmpty) ...[
           SizedBox(height: 6.h),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                Icons.place_outlined,
-                size: 16.sp,
-                color: AppColors.textSecondary,
-              ),
-              SizedBox(width: 6.w),
-              Expanded(
-                child: Text(
-                  current.locationAddress,
-                  style: TextStyle(
-                    fontSize: 13.sp,
-                    color: AppColors.textSecondary,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-            ],
+          Text(
+            current.locationDescription,
+            style: TextStyle(
+              fontSize: 13.sp,
+              color: AppColors.textSecondary,
+              height: 1.4,
+            ),
           ),
         ],
         SizedBox(height: 10.h),
@@ -173,15 +161,41 @@ class EmployeeAssignedLocationCard extends StatelessWidget {
             ),
           ],
         ),
-        if (hasCoords) ...[
-          SizedBox(height: 14.h),
-          LocationCoordinatePreview(
-            latitude: current.locationLatitude!,
-            longitude: current.locationLongitude!,
-            locationName: current.locationName,
-            allowedRadiusMeters: current.allowedRadiusMeters,
-            showExternalMapButton: true,
-            showDirectionsButton: true,
+        SizedBox(height: 16.h),
+        SizedBox(
+          width: double.infinity,
+          height: 46.h,
+          child: ElevatedButton.icon(
+            onPressed: hasValidUrl
+                ? () async {
+                    final opened = await MapLauncherHelper.openValidatedUrl(
+                      current.locationUrl,
+                    );
+                    if (!opened && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('تعذر فتح رابط موقع العمل'),
+                        ),
+                      );
+                    }
+                  }
+                : null,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+            ),
+            icon: Icon(Icons.open_in_new_rounded, size: 18.sp),
+            label: const Text('فتح موقع العمل'),
+          ),
+        ),
+        if (!hasValidUrl) ...[
+          SizedBox(height: 8.h),
+          Text(
+            'رابط موقع العمل غير متاح أو غير صالح حالياً.',
+            style: TextStyle(fontSize: 11.sp, color: AppColors.warning),
           ),
         ],
       ],

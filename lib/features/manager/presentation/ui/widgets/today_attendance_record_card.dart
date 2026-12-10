@@ -85,7 +85,7 @@ class TodayAttendanceRecordCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _TimeMeta(
-                  label: 'الحضور',
+                  label: 'وقت الحضور',
                   value: record.checkIn == null
                       ? '--:--'
                       : AppDateFormatters.formatArabicTime(record.checkIn!),
@@ -93,7 +93,7 @@ class TodayAttendanceRecordCard extends StatelessWidget {
               ),
               Expanded(
                 child: _TimeMeta(
-                  label: 'الانصراف',
+                  label: 'وقت الانصراف',
                   value: record.checkOut == null
                       ? '--:--'
                       : AppDateFormatters.formatArabicTime(record.checkOut!),
@@ -101,32 +101,20 @@ class TodayAttendanceRecordCard extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: 10.h),
-          _LocationComparisonRow(
-            label: 'موقع التعيين',
-            coordinates: record.assignedLocationCoordinates,
-            subtitle: record.assignedLocationName,
+          SizedBox(height: 12.h),
+          _GpsLocationTile(
+            title: 'إحداثيات موقع الحضور الفعلي',
+            missingMessage: 'موقع الحضور غير متوفر',
+            buttonLabel: 'فتح موقع الحضور',
+            coordinates: record.checkInLocation,
           ),
-          if (record.checkInLocation != null) ...[
-            SizedBox(height: 6.h),
-            _LocationComparisonRow(
-              label: 'إحداثيات الحضور الفعلية',
-              coordinates: record.checkInLocation,
-              distanceMeters: record.checkInDistanceMeters,
-              allowedRadiusMeters: record.allowedRadiusMeters,
-              isWithinRadius: record.isWithinCheckInRadius,
-            ),
-          ],
-          if (record.checkOutLocation != null) ...[
-            SizedBox(height: 6.h),
-            _LocationComparisonRow(
-              label: 'إحداثيات الانصراف الفعلية',
-              coordinates: record.checkOutLocation,
-              distanceMeters: record.checkOutDistanceMeters,
-              allowedRadiusMeters: record.allowedRadiusMeters,
-              isWithinRadius: record.isWithinCheckOutRadius,
-            ),
-          ],
+          SizedBox(height: 8.h),
+          _GpsLocationTile(
+            title: 'إحداثيات موقع الانصراف الفعلي',
+            missingMessage: 'موقع الانصراف غير متوفر',
+            buttonLabel: 'فتح موقع الانصراف',
+            coordinates: record.checkOutLocation,
+          ),
         ],
       ),
     );
@@ -162,93 +150,73 @@ class _TimeMeta extends StatelessWidget {
   }
 }
 
-class _LocationComparisonRow extends StatelessWidget {
-  const _LocationComparisonRow({
-    required this.label,
+class _GpsLocationTile extends StatelessWidget {
+  const _GpsLocationTile({
+    required this.title,
+    required this.missingMessage,
+    required this.buttonLabel,
     required this.coordinates,
-    this.subtitle,
-    this.distanceMeters,
-    this.allowedRadiusMeters,
-    this.isWithinRadius,
   });
 
-  final String label;
+  final String title;
+  final String missingMessage;
+  final String buttonLabel;
   final GeoPoint? coordinates;
-  final String? subtitle;
-  final double? distanceMeters;
-  final double? allowedRadiusMeters;
-  final bool? isWithinRadius;
 
   @override
   Widget build(BuildContext context) {
-    final coordText = coordinates == null
-        ? (subtitle ?? 'غير متوفر')
-        : '${coordinates!.latitude.toStringAsFixed(5)}, ${coordinates!.longitude.toStringAsFixed(5)}';
+    final point = coordinates;
+    final coordText = point == null
+        ? missingMessage
+        : '${point.latitude.toStringAsFixed(6)}, ${point.longitude.toStringAsFixed(6)}';
 
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
       decoration: BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.circular(10.r),
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: AppColors.border),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 11.sp,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  coordText,
-                  textDirection: coordinates != null
-                      ? TextDirection.ltr
-                      : TextDirection.rtl,
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.text,
-                  ),
-                ),
-                if (distanceMeters != null) ...[
-                  SizedBox(height: 3.h),
-                  Text(
-                    'المسافة عن الموقع المعيّن: ${AppDateFormatters.formatDistanceMeters(distanceMeters)}'
-                    '${allowedRadiusMeters != null ? ' (النطاق ${allowedRadiusMeters!.round()} م)' : ''}',
-                    style: TextStyle(
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.w600,
-                      color: isWithinRadius == true
-                          ? AppColors.success
-                          : AppColors.warning,
-                    ),
-                  ),
-                ],
-              ],
+          Text(
+            title,
+            style: TextStyle(fontSize: 11.sp, color: AppColors.textSecondary),
+          ),
+          SizedBox(height: 4.h),
+          Text(
+            coordText,
+            textDirection: point != null
+                ? TextDirection.ltr
+                : TextDirection.rtl,
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w600,
+              color: point != null ? AppColors.text : AppColors.textSecondary,
             ),
           ),
-          if (coordinates != null)
-            IconButton(
-              tooltip: 'فتح في الخرائط',
-              onPressed: () {
-                MapLauncherHelper.openLocation(
-                  latitude: coordinates!.latitude,
-                  longitude: coordinates!.longitude,
-                );
-              },
-              icon: Icon(
-                Icons.open_in_new_rounded,
-                size: 18.sp,
-                color: AppColors.primary,
-              ),
-            ),
+          SizedBox(height: 8.h),
+          OutlinedButton.icon(
+            onPressed: point == null
+                ? null
+                : () async {
+                    final opened = await MapLauncherHelper.openCoordinates(
+                      latitude: point.latitude,
+                      longitude: point.longitude,
+                    );
+                    if (!opened && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('تعذر فتح الموقع في تطبيق الخرائط'),
+                        ),
+                      );
+                    }
+                  },
+            icon: Icon(Icons.location_searching_rounded, size: 16.sp),
+            label: Text(buttonLabel),
+          ),
         ],
       ),
     );

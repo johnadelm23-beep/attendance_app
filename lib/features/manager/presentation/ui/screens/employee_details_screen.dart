@@ -1,6 +1,7 @@
 import 'package:attendance_app/core/di/service_locator.dart';
 import 'package:attendance_app/core/theme/app_colors.dart';
 import 'package:attendance_app/core/utils/date_formatters.dart';
+import 'package:attendance_app/core/utils/map_launcher_helper.dart';
 import 'package:attendance_app/core/widgets/state_feedback_widgets.dart';
 import 'package:attendance_app/features/auth/data/model/user_model.dart';
 import 'package:attendance_app/features/employee/presentation/ui/widgets/employee_card.dart';
@@ -180,6 +181,10 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen> {
   }
 
   Widget _buildCurrentAssignmentCard(AssignmentModel? activeAssignment) {
+    final hasValidUrl = MapLauncherHelper.isValidLocationUrl(
+      activeAssignment?.locationUrl,
+    );
+
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
@@ -234,10 +239,10 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen> {
                 color: AppColors.primary,
               ),
             ),
-            if (activeAssignment.locationAddress.isNotEmpty) ...[
+            if (activeAssignment.locationDescription.isNotEmpty) ...[
               SizedBox(height: 4.h),
               Text(
-                activeAssignment.locationAddress,
+                activeAssignment.locationDescription,
                 style: TextStyle(
                   fontSize: 13.sp,
                   color: AppColors.textSecondary,
@@ -249,6 +254,25 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen> {
               '${activeAssignment.scheduleTypeLabel} • من ${AppDateFormatters.formatShortDate(activeAssignment.startDate)}'
               '${activeAssignment.endDate == null ? ' (مستمر)' : ' إلى ${AppDateFormatters.formatShortDate(activeAssignment.endDate!)}'}',
               style: TextStyle(fontSize: 12.sp, color: AppColors.textSecondary),
+            ),
+            SizedBox(height: 10.h),
+            OutlinedButton.icon(
+              onPressed: hasValidUrl
+                  ? () async {
+                      final opened = await MapLauncherHelper.openValidatedUrl(
+                        activeAssignment.locationUrl,
+                      );
+                      if (!opened && mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('تعذر فتح رابط موقع العمل'),
+                          ),
+                        );
+                      }
+                    }
+                  : null,
+              icon: Icon(Icons.open_in_new_rounded, size: 16.sp),
+              label: const Text('فتح موقع العمل'),
             ),
           ],
         ],

@@ -17,8 +17,11 @@ import 'package:attendance_app/features/manager/data/repo/manager_repo.dart';
 import 'package:attendance_app/features/manager/presentation/cubit/manager_dashboard_cubit.dart';
 import 'package:attendance_app/features/manager/presentation/cubit/work_locations_cubit.dart';
 import 'package:attendance_app/features/manager/presentation/ui/screens/manager_home_screen.dart';
+import 'package:attendance_app/features/manager/presentation/ui/screens/work_locations_screen.dart';
+import 'package:attendance_app/features/manager/presentation/ui/widgets/today_attendance_record_card.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -56,6 +59,8 @@ class _FakeAuthRepo implements AuthRepo {
 class _FakeManagerRepo extends ManagerRepo {
   _FakeManagerRepo() : super(fireStore: _DummyFirestore());
 
+  final List<WorkLocationModel> savedLocations = [];
+
   @override
   Future<ManagerDashboardData> fetchDashboardData({DateTime? date}) async {
     return const ManagerDashboardData(
@@ -71,7 +76,28 @@ class _FakeManagerRepo extends ManagerRepo {
   }
 
   @override
-  Future<List<WorkLocationModel>> fetchWorkLocations() async => [];
+  Future<List<WorkLocationModel>> fetchWorkLocations() async => [
+    ...savedLocations,
+  ];
+
+  @override
+  Future<void> addWorkLocation({
+    required String name,
+    required String locationUrl,
+    String description = '',
+    required String managerUid,
+  }) async {
+    savedLocations.add(
+      WorkLocationModel(
+        id: 'loc_${savedLocations.length + 1}',
+        name: name,
+        locationUrl: locationUrl,
+        description: description,
+        createdBy: managerUid,
+        createdAt: DateTime(2026, 12, 9),
+      ),
+    );
+  }
 }
 
 class _FakeAttendanceRepo implements AttendanceRepo {
@@ -209,9 +235,91 @@ void main() {
       expect(find.text('صلاحية الحساب غير صالحة.'), findsOneWidget);
       expect(find.text('العودة إلى تسجيل الدخول'), findsOneWidget);
     });
+
+    testWidgets('routes authenticated employee to MainShellScreen', (
+      tester,
+    ) async {
+      final employee = UserModel(
+        uid: 'e1',
+        name: 'سارة',
+        phone: '01011111111',
+        email: 'e@example.com',
+        role: UserRole.employee,
+        createdAt: DateTime(2026),
+      );
+      final fakeAttendanceRepo = _FakeAttendanceRepo();
+
+      getIt.registerFactory<AuthCubit>(
+        () => AuthCubit(_FakeAuthRepo(profile: employee)),
+      );
+      getIt.registerLazySingleton<AttendanceRepo>(() => fakeAttendanceRepo);
+      getIt.registerFactory<AttendanceCubit>(
+        () => AttendanceCubit(fakeAttendanceRepo),
+      );
+
+      await tester.pumpWidget(_wrapWithScreenUtil(const AuthGateScreen()));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MainShellScreen), findsOneWidget);
+    });
   });
 
-  group('Authorization & Employee Assignment Card UI', () {
+  group('Manager WorkLocationsScreen URL form', () {
+    testWidgets(
+      'validates URL and saves work location with name and description',
+      (tester) async {
+        final manager = UserModel(
+          uid: 'm1',
+          name: 'أحمد المدير',
+          phone: '01000000000',
+          email: 'manager@example.com',
+          role: UserRole.manager,
+          createdAt: DateTime(2026),
+        );
+        final repo = _FakeManagerRepo();
+
+        await tester.pumpWidget(
+          _wrapWithScreenUtil(
+            BlocProvider(
+              create: (_) => WorkLocationsCubit(repo)..loadLocations(),
+              child: WorkLocationsScreen(manager: manager),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('إضافة موقع'));
+        await tester.pumpAndSettle();
+
+        final fields = find.byType(TextFormField);
+        await tester.enterText(fields.at(0), 'مشروع القاهرة');
+        await tester.enterText(fields.at(1), 'invalid-url');
+        await tester.tap(find.text('حفظ الموقع'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('أدخل رابط خريطة صحيح يبدأ بـ http:// أو https://'),
+          findsOneWidget,
+        );
+        expect(repo.savedLocations, isEmpty);
+
+        await tester.enterText(fields.at(1), 'https://maps.app.goo.gl/example');
+        await tester.enterText(fields.at(2), 'البوابة الرئيسية');
+        await tester.tap(find.text('حفظ الموقع'));
+        await tester.pumpAndSettle();
+
+        expect(repo.savedLocations.length, 1);
+        expect(repo.savedLocations.first.name, 'مشروع القاهرة');
+        expect(
+          repo.savedLocations.first.locationUrl,
+          'https://maps.app.goo.gl/example',
+        );
+        expect(repo.savedLocations.first.description, 'البوابة الرئيسية');
+      },
+    );
+  });
+
+  group('Authorization, Employee Card, and Manager Attendance Card UI', () {
     testWidgets('ManagerHomeScreen blocks non-manager users', (tester) async {
       final employee = UserModel(
         uid: 'e1',
@@ -231,7 +339,7 @@ void main() {
     });
 
     testWidgets(
-      'EmployeeAssignedLocationCard renders empty and assigned states',
+      'EmployeeAssignedLocationCard renders empty, valid URL, and invalid URL states',
       (tester) async {
         await tester.pumpWidget(
           _wrapWithScreenUtil(
@@ -241,19 +349,16 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-
         expect(find.text('لم يتم تعيين موقع عمل لك بعد.'), findsOneWidget);
 
-        final assignment = AssignmentModel(
+        final assigned = AssignmentModel(
           id: 'a1',
           employeeId: 'e1',
           employeeName: 'سارة',
           locationId: 'loc1',
-          locationName: 'المقر الرئيسي',
-          locationAddress: 'شارع التسعين، التجمع الخامس',
-          locationLatitude: 30.0200,
-          locationLongitude: 31.4800,
-          allowedRadiusMeters: 200,
+          locationName: 'مشروع القاهرة',
+          locationUrl: 'https://maps.app.goo.gl/example',
+          locationDescription: 'التجمع الخامس - بوابة 2',
           assignedBy: 'm1',
           startDate: DateTime(2026, 12, 1),
           endDate: null,
@@ -265,44 +370,97 @@ void main() {
           _wrapWithScreenUtil(
             Scaffold(
               body: SingleChildScrollView(
-                child: EmployeeAssignedLocationCard(assignment: assignment),
+                child: EmployeeAssignedLocationCard(assignment: assigned),
               ),
             ),
           ),
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('المقر الرئيسي'), findsAtLeastNWidgets(1));
-        expect(find.text('شارع التسعين، التجمع الخامس'), findsOneWidget);
-        expect(find.text('الاتجاهات'), findsOneWidget);
+        expect(find.text('مشروع القاهرة'), findsOneWidget);
+        expect(find.text('التجمع الخامس - بوابة 2'), findsOneWidget);
+        expect(find.text('فتح موقع العمل'), findsOneWidget);
+        final button = tester.widget<ElevatedButton>(
+          find.widgetWithText(ElevatedButton, 'فتح موقع العمل'),
+        );
+        expect(button.onPressed, isNotNull);
+
+        final invalidUrlAssignment = AssignmentModel(
+          id: 'a2',
+          employeeId: 'e1',
+          employeeName: 'سارة',
+          locationId: 'loc2',
+          locationName: 'مشروع بدون رابط',
+          locationUrl: '',
+          assignedBy: 'm1',
+          startDate: DateTime(2026, 12, 1),
+          endDate: null,
+          createdAt: DateTime(2026, 12, 1),
+          isActive: true,
+        );
+
+        await tester.pumpWidget(
+          _wrapWithScreenUtil(
+            Scaffold(
+              body: SingleChildScrollView(
+                child: EmployeeAssignedLocationCard(
+                  assignment: invalidUrlAssignment,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final disabledButton = tester.widget<ElevatedButton>(
+          find.widgetWithText(ElevatedButton, 'فتح موقع العمل'),
+        );
+        expect(disabledButton.onPressed, isNull);
+        expect(
+          find.text('رابط موقع العمل غير متاح أو غير صالح حالياً.'),
+          findsOneWidget,
+        );
       },
     );
 
     testWidgets(
-      'AuthGateScreen routes authenticated employee to MainShellScreen',
+      'TodayAttendanceRecordCard enables/disables check-in & check-out map actions',
       (tester) async {
-        final employee = UserModel(
+        final onlyCheckIn = AttendanceModel(
+          id: 'e1_20261209',
           uid: 'e1',
-          name: 'سارة',
-          phone: '01011111111',
-          email: 'e@example.com',
-          role: UserRole.employee,
-          createdAt: DateTime(2026),
-        );
-        final fakeAttendanceRepo = _FakeAttendanceRepo();
-
-        getIt.registerFactory<AuthCubit>(
-          () => AuthCubit(_FakeAuthRepo(profile: employee)),
-        );
-        getIt.registerLazySingleton<AttendanceRepo>(() => fakeAttendanceRepo);
-        getIt.registerFactory<AttendanceCubit>(
-          () => AttendanceCubit(fakeAttendanceRepo),
+          employeeName: 'خالد أحمد',
+          date: DateTime(2026, 12, 9),
+          checkIn: DateTime(2026, 12, 9, 9, 0),
+          checkInLocation: const GeoPoint(30.044400, 31.235700),
+          checkOutLocation: null,
+          assignedLocationName: 'مشروع القاهرة',
         );
 
-        await tester.pumpWidget(_wrapWithScreenUtil(const AuthGateScreen()));
+        await tester.pumpWidget(
+          _wrapWithScreenUtil(
+            Scaffold(
+              body: SingleChildScrollView(
+                child: TodayAttendanceRecordCard(record: onlyCheckIn),
+              ),
+            ),
+          ),
+        );
         await tester.pumpAndSettle();
 
-        expect(find.byType(MainShellScreen), findsOneWidget);
+        expect(find.text('خالد أحمد'), findsOneWidget);
+        expect(find.text('مشروع القاهرة'), findsOneWidget);
+        expect(find.text('30.044400, 31.235700'), findsOneWidget);
+        expect(find.text('موقع الانصراف غير متوفر'), findsOneWidget);
+
+        final checkInBtn = tester.widget<OutlinedButton>(
+          find.widgetWithText(OutlinedButton, 'فتح موقع الحضور'),
+        );
+        final checkOutBtn = tester.widget<OutlinedButton>(
+          find.widgetWithText(OutlinedButton, 'فتح موقع الانصراف'),
+        );
+        expect(checkInBtn.onPressed, isNotNull);
+        expect(checkOutBtn.onPressed, isNull);
       },
     );
   });

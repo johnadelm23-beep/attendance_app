@@ -71,4 +71,3 @@ class AuthGateScreen extends StatelessWidget {
     );
   }
 }
-

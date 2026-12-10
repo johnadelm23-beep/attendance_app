@@ -73,18 +73,25 @@ class EmployeeAttendanceCard extends StatelessWidget {
           SizedBox(height: 24.h),
           SizedBox(
             width: double.infinity,
-            height: 50.h,
+            height: 48.h,
             child: ElevatedButton(
               onPressed: isLoading || checkedIn ? null : onCheckIn,
               child: isLoading
-                  ? const CircularProgressIndicator()
+                  ? SizedBox(
+                      width: 20.w,
+                      height: 20.w,
+                      child: const CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
+                    )
                   : const Text('تسجيل الحضور'),
             ),
           ),
           SizedBox(height: 12.h),
           SizedBox(
             width: double.infinity,
-            height: 50.h,
+            height: 48.h,
             child: OutlinedButton(
               onPressed: isLoading || !checkedIn || checkedOut
                   ? null

@@ -1,0 +1,22 @@
+flutter_native_splash:
+  color: "#0F294A"
+  color_dark: "#0F294A"
+  image: "assets/branding/splash_logo.png"
+  image_dark: "assets/branding/splash_logo.png"
+  branding: "assets/branding/splash_branding.png"
+  branding_dark: "assets/branding/splash_branding.png"
+  branding_mode: bottom
+  android: true
+  ios: false
+  web: false
+
+  android_12:
+    color: "#0F294A"
+    color_dark: "#0F294A"
+    image: "assets/branding/splash_logo.png"
+    image_dark: "assets/branding/splash_logo.png"
+    branding: "assets/branding/splash_branding.png"
+    branding_dark: "assets/branding/splash_branding.png"
+    icon_background_color: "#0F294A"
+    icon_background_color_dark: "#0F294A"
+

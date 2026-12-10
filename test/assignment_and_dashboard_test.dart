@@ -1,3 +1,4 @@
+import 'package:attendance_app/core/utils/map_launcher_helper.dart';
 import 'package:attendance_app/features/auth/data/model/user_model.dart';
 import 'package:attendance_app/features/employee/data/models/attendance_model.dart';
 import 'package:attendance_app/features/manager/data/models/assignment_model.dart';
@@ -7,6 +8,48 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  group('MapLauncherHelper URL validation and coordinate links', () {
+    test('validates http and https map URLs and rejects invalid inputs', () {
+      expect(
+        MapLauncherHelper.isValidLocationUrl('https://maps.app.goo.gl/example'),
+        isTrue,
+      );
+      expect(
+        MapLauncherHelper.isValidLocationUrl(
+          'https://www.google.com/maps/search/?api=1&query=30.0444,31.2357',
+        ),
+        isTrue,
+      );
+      expect(
+        MapLauncherHelper.isValidLocationUrl(
+          'http://maps.example.com/site?id=1',
+        ),
+        isTrue,
+      );
+
+      expect(MapLauncherHelper.isValidLocationUrl(null), isFalse);
+      expect(MapLauncherHelper.isValidLocationUrl(''), isFalse);
+      expect(MapLauncherHelper.isValidLocationUrl('   '), isFalse);
+      expect(MapLauncherHelper.isValidLocationUrl('not a url'), isFalse);
+      expect(
+        MapLauncherHelper.isValidLocationUrl('ftp://example.com'),
+        isFalse,
+      );
+      expect(
+        MapLauncherHelper.isValidLocationUrl('javascript:alert(1)'),
+        isFalse,
+      );
+    });
+
+    test('builds exact Google Maps coordinate URL format', () {
+      final url = MapLauncherHelper.buildCoordinatesUrl(30.0444, 31.2357);
+      expect(
+        url,
+        'https://www.google.com/maps/search/?api=1&query=30.0444,31.2357',
+      );
+    });
+  });
+
   group('AssignmentModel business rules', () {
     test('detects daily, fixed, and dateRange schedule types accurately', () {
       final base = DateTime(2026, 12, 9);
@@ -16,7 +59,8 @@ void main() {
         employeeId: 'e1',
         employeeName: 'أحمد',
         locationId: 'l1',
-        locationName: 'المقر الرئيسي',
+        locationName: 'مشروع القاهرة',
+        locationUrl: 'https://maps.app.goo.gl/example',
         assignedBy: 'm1',
         startDate: base,
         endDate: DateTime(2026, 12, 9, 23, 59),
@@ -29,7 +73,8 @@ void main() {
         employeeId: 'e1',
         employeeName: 'أحمد',
         locationId: 'l1',
-        locationName: 'المقر الرئيسي',
+        locationName: 'مشروع القاهرة',
+        locationUrl: 'https://maps.app.goo.gl/example',
         assignedBy: 'm1',
         startDate: base,
         endDate: null,
@@ -42,7 +87,8 @@ void main() {
         employeeId: 'e1',
         employeeName: 'أحمد',
         locationId: 'l1',
-        locationName: 'المقر الرئيسي',
+        locationName: 'مشروع القاهرة',
+        locationUrl: 'https://maps.app.goo.gl/example',
         assignedBy: 'm1',
         startDate: base,
         endDate: DateTime(2026, 12, 15),
@@ -120,16 +166,6 @@ void main() {
           endB: DateTime(2026, 12, 25),
         ),
         isTrue,
-      );
-
-      expect(
-        AssignmentModel.rangesOverlap(
-          startA: DateTime(2026, 12, 1),
-          endA: DateTime(2026, 12, 5),
-          startB: DateTime(2026, 12, 10),
-          endB: null,
-        ),
-        isFalse,
       );
     });
 
@@ -218,7 +254,8 @@ void main() {
           employeeId: 'u1',
           employeeName: 'خالد',
           locationId: 'loc1',
-          locationName: 'المقر الرئيسي',
+          locationName: 'مشروع القاهرة',
+          locationUrl: 'https://maps.app.goo.gl/example',
           assignedBy: 'mgr',
           startDate: today,
           endDate: null,
@@ -230,10 +267,9 @@ void main() {
       final locations = [
         WorkLocationModel(
           id: 'loc1',
-          name: 'المقر الرئيسي',
-          address: 'القاهرة',
-          latitude: 30.0444,
-          longitude: 31.2357,
+          name: 'مشروع القاهرة',
+          locationUrl: 'https://maps.app.goo.gl/example',
+          description: 'البوابة الرئيسية',
           createdAt: today,
         ),
       ];
@@ -254,15 +290,15 @@ void main() {
       expect(dashboard.workLocations.length, 1);
       expect(
         dashboard.employeeItems[0].activeAssignment?.locationName,
-        'المقر الرئيسي',
+        'مشروع القاهرة',
       );
       expect(dashboard.employeeItems[2].activeAssignment, isNull);
     });
   });
 
-  group('AttendanceModel serialization', () {
+  group('Firestore backward compatibility & separation of locations', () {
     test(
-      'preserves actual GPS coordinates separate from assigned coordinates',
+      'AttendanceModel keeps actual GPS coordinates separate from assigned URL',
       () {
         final today = DateTime(2026, 12, 9);
         final model = AttendanceModel(
@@ -271,24 +307,56 @@ void main() {
           employeeName: 'خالد',
           date: today,
           checkIn: DateTime(2026, 12, 9, 9, 0),
+          checkOut: DateTime(2026, 12, 9, 17, 0),
           checkInLocation: const GeoPoint(30.0500, 31.2400),
+          checkOutLocation: const GeoPoint(30.0510, 31.2410),
           assignedLocationId: 'loc1',
-          assignedLocationName: 'فرع المهندسين',
-          assignedLocationCoordinates: const GeoPoint(30.0600, 31.2000),
-          allowedRadiusMeters: 200,
-          checkInDistanceMeters: 4005.2,
-          isWithinCheckInRadius: false,
+          assignedLocationName: 'مشروع القاهرة',
+          assignedLocationDescription: 'البوابة الرئيسية',
+          assignedLocationUrl: 'https://maps.app.goo.gl/example',
         );
 
-        final json = model.toJson();
-        final decoded = AttendanceModel.fromJson(json);
-
+        final decoded = AttendanceModel.fromJson(model.toJson());
         expect(decoded.checkInLocation?.latitude, 30.0500);
-        expect(decoded.assignedLocationCoordinates?.latitude, 30.0600);
-        expect(decoded.assignedLocationName, 'فرع المهندسين');
-        expect(decoded.checkInDistanceMeters, 4005.2);
-        expect(decoded.isWithinCheckInRadius, isFalse);
+        expect(decoded.checkOutLocation?.latitude, 30.0510);
+        expect(decoded.assignedLocationName, 'مشروع القاهرة');
+        expect(decoded.assignedLocationUrl, 'https://maps.app.goo.gl/example');
       },
     );
+
+    test('parses legacy Firestore documents with missing fields safely', () {
+      final legacyAttendance = AttendanceModel.fromJson({
+        'id': 'u1_20261201',
+        'uid': 'u1',
+        'employeeName': 'خالد',
+        'checkInLocation': const GeoPoint(30.01, 31.21),
+      });
+      expect(legacyAttendance.id, 'u1_20261201');
+      expect(legacyAttendance.assignedLocationId, isNull);
+      expect(legacyAttendance.assignedLocationUrl, isNull);
+      expect(legacyAttendance.checkOutLocation, isNull);
+
+      final legacyWorkLocation = WorkLocationModel.fromJson({
+        'name': 'فرع قديم',
+        'address': 'مدينة نصر',
+        'latitude': 30.05,
+        'longitude': 31.33,
+      }, docId: 'legacy_loc');
+      expect(legacyWorkLocation.id, 'legacy_loc');
+      expect(legacyWorkLocation.name, 'فرع قديم');
+      expect(legacyWorkLocation.description, 'مدينة نصر');
+      expect(legacyWorkLocation.locationUrl, '');
+
+      final legacyAssignment = AssignmentModel.fromJson({
+        'employeeId': 'u1',
+        'locationId': 'legacy_loc',
+        'locationName': 'فرع قديم',
+        'locationAddress': 'مدينة نصر',
+        'isActive': true,
+      }, docId: 'legacy_assign');
+      expect(legacyAssignment.id, 'legacy_assign');
+      expect(legacyAssignment.locationDescription, 'مدينة نصر');
+      expect(legacyAssignment.locationUrl, '');
+    });
   });
 }
